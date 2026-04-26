@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医療計算サポートアプリ</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0284c7">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzAyODRjNyI+PHBhdGggZD0iTTE5IDNoLTZWMWgtMnYyaC02Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDIgMiAyaDE2YzEuMSAwIDItLjkgMi0yVjVjMC0xLjEtLjktMi0yLTJ6bS04IDEyaC0ydi0yaC0ydi0yaDJWOWgydjJoMnYyaC0ydjJ6Ii8+PC9zdmc+">
+    <style>
+        :root {
+            --primary-color: #0284c7; /* Light Blue */
+            --primary-hover: #0369a1;
+            --bg-color: #f0f9ff;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --error-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(2, 132, 199, 0.1);
+            width: 100%;
+            max-width: 480px;
+            padding: 32px;
+        }
+
+        h1 {
+            font-size: 22px;
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 24px;
+            font-weight: 700;
+        }
+
+        /* タブ UI */
+        .tabs {
+            display: flex;
+            margin-bottom: 24px;
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            padding: 4px;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-button.active {
+            background-color: var(--card-bg);
+            color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* フォーム共通 */
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        /* 性別トグルスイッチ */
+        .gender-toggle {
+            display: flex;
+            gap: 12px;
+        }
+
+        .gender-label {
+            flex: 1;
+            position: relative;
+        }
+
+        .gender-label input {
+            display: none;
+        }
+
+        .gender-button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            text-align: center;
+            background-color: var(--bg-color);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .gender-label input:checked + .gender-button {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+        }
+
+        /* 入力フォーム (数値・セレクト) */
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+            color: var(--text-main);
+            font-weight: 500;
+            background-color: #fff;
+        }
+        
+        input[type="number"] {
+            padding-right: 60px;
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+        }
+
+        .unit {
+            position: absolute;
+            right: 16px;
+            font-size: 16px;
+            color: var(--text-muted);
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 14px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        /* 結果表示エリア */
+        .results {
+            margin-top: 32px;
+            border-top: 2px solid var(--border-color);
+            padding-top: 24px;
+        }
+
+        .result-card {
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .result-card.highlight {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2);
+        }
+
+        .result-card.highlight .result-value,
+        .result-card.highlight .result-label {
+            color: white;
+        }
+
+        .result-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .result-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .grid-item {
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        .grid-item .result-label {
+            font-size: 13px;
+        }
+
+        .grid-item .result-value {
+            font-size: 20px;
+        }
+
+        /* デフォルトのスピンボタンを隠す */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>医療計算サポートアプリ</h1>
+
+    <div class="tabs">
+        <button class="tab-button active" onclick="switchTab(event, 'tidal')">一回換気量</button>
+        <button class="tab-button" onclick="switchTab(event, 'oxygen')">ボンベ残量</button>
+    </div>
+
+    <!-- 一回換気量 タブ -->
+    <div id="tidal-tab" class="tab-content active">
+        <div class="form-group">
+            <label>性別</label>
+            <div class="gender-toggle">
+                <label class="gender-label">
+                    <input type="radio" name="gender" value="male" checked onchange="calculateTidal()">
+                    <span class="gender-button">男性</span>
+                </label>
+                <label class="gender-label">
+                    <input type="radio" name="gender" value="female" onchange="calculateTidal()">
+                    <span class="gender-button">女性</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="height">身長</label>
+            <div class="input-wrapper">
+                <input type="number" id="height" placeholder="例: 170" step="0.1" oninput="calculateTidal()">
+                <span class="unit">cm</span>
+            </div>
+            <div id="error-msg" class="error-message">有効な身長を入力してください（0〜300cm）。</div>
+        </div>
+
+        <div class="results">
+            <div class="result-card highlight">
+                <div class="result-label">理想体重 (PBW)</div>
+                <div class="result-value"><span id="pbw-result">--</span> kg</div>
+            </div>
+
+            <label style="margin-top: 24px; margin-bottom: 12px;">一回換気量 (設定目安)</label>
+            <div class="result-grid">
+                <div class="grid-item">
+                    <div class="result-label">6 ml/kg</div>
+                    <div class="result-value"><span id="vol-6">--</span> ml</div>
+                </div>
+                <div class="grid-item">
+                    <div class="result-label">7 ml/kg</div>
+                    <div class="result-value"><span id="vol-7">--</span> ml</div>
+                </div>
+                <div class="grid-item">
+                    <div class="result-label">8 ml/kg</div>
+                    <div class="result-value"><span id="vol-8">--</span> ml</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ボンベ残量 タブ -->
+    <div id="oxygen-tab" class="tab-content">
+        <div class="form-group">
+            <label for="cylinder-type">ボンベの種類</label>
+            <select id="cylinder-type" onchange="calculateOxygen()">
+                <option value="3.4">院内 (満タン時約500L / 内容積3.4L)</option>
+                <option value="10">救急車 (満タン時約1500L / 内容積10.0L)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="pressure">圧力</label>
+            <div class="input-wrapper">
+                <input type="number" id="pressure" value="14.7" step="0.1" oninput="calculateOxygen()">
+                <span class="unit">MPa</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="leak">リーク</label>
+            <div class="input-wrapper">
+                <input type="number" id="leak" value="0" step="0.1" oninput="calculateOxygen()">
+                <span class="unit">L/min</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="minute-volume">分時換気量</label>
+            <div class="input-wrapper">
+                <input type="number" id="minute-volume" value="5.0" step="0.1" oninput="calculateOxygen()">
+                <span class="unit">L/min</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="oxygen-concentration">設定酸素濃度</label>
+            <div class="input-wrapper">
+                <input type="number" id="oxygen-concentration" value="40" step="1" oninput="calculateOxygen()">
+                <span class="unit">%</span>
+            </div>
+        </div>
+
+        <div class="results">
+            <div class="result-card highlight">
+                <div class="result-label">安全な使用可能時間</div>
+                <div class="result-value"><span id="oxygen-time-result">--</span></div>
+                <div style="font-size: 13px; color: #e0f2fe; margin-top: 6px; font-weight: 500;">
+                    安全係数なし最大時間: <span id="oxygen-raw-time-result">--</span>
+                </div>
+            </div>
+            
+            <div class="result-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="grid-item">
+                    <div class="result-label">安全残量</div>
+                    <div class="result-value"><span id="oxygen-safe-volume-result">--</span> <span style="font-size:14px; color:var(--text-muted);">L</span></div>
+                    <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">
+                        総残量: <span id="oxygen-raw-volume-result">--</span> L
+                    </div>
+                </div>
+                <div class="grid-item">
+                    <div class="result-label">消費酸素流量</div>
+                    <div class="result-value"><span id="oxygen-flow-result">--</span> <span style="font-size:14px; color:var(--text-muted);">L/min</span></div>
+                </div>
+            </div>
+            
+            <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 16px;">
+                ※安全係数(0.8)を掛けた値で計算しています。
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // タブ切り替え処理
+    function switchTab(event, tabId) {
+        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        event.currentTarget.classList.add('active');
+        document.getElementById(tabId + '-tab').classList.add('active');
+    }
+
+    // 一回換気量の計算
+    function calculateTidal() {
+        const heightInput = document.getElementById('height').value;
+        const gender = document.querySelector('input[name="gender"]:checked').value;
+        const errorMsg = document.getElementById('error-msg');
+        
+        const pbwResult = document.getElementById('pbw-result');
+        const vol6 = document.getElementById('vol-6');
+        const vol7 = document.getElementById('vol-7');
+        const vol8 = document.getElementById('vol-8');
+
+        pbwResult.textContent = '--';
+        vol6.textContent = '--';
+        vol7.textContent = '--';
+        vol8.textContent = '--';
+        errorMsg.style.display = 'none';
+
+        if (!heightInput) return;
+
+        const height = parseFloat(heightInput);
+
+        if (height <= 0 || height > 300 || isNaN(height)) {
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        let pbw = 0;
+        if (gender === 'male') {
+            pbw = 50 + 0.91 * (height - 152.4);
+        } else {
+            pbw = 45.5 + 0.91 * (height - 152.4);
+        }
+
+        pbwResult.textContent = pbw.toFixed(1);
+        vol6.textContent = (pbw * 6).toFixed(1);
+        vol7.textContent = (pbw * 7).toFixed(1);
+        vol8.textContent = (pbw * 8).toFixed(1);
+    }
+
+    // ボンベ残量の計算 (スプレッドシート完全準拠)
+    function calculateOxygen() {
+        const volumeL = parseFloat(document.getElementById('cylinder-type').value);
+        const pressure = parseFloat(document.getElementById('pressure').value);
+        let leak = parseFloat(document.getElementById('leak').value);
+        const minuteVolume = parseFloat(document.getElementById('minute-volume').value);
+        let o2Conc = parseFloat(document.getElementById('oxygen-concentration').value);
+        
+        const timeResult = document.getElementById('oxygen-time-result');
+        const safeVolumeResult = document.getElementById('oxygen-safe-volume-result');
+        const flowResult = document.getElementById('oxygen-flow-result');
+        const rawTimeResult = document.getElementById('oxygen-raw-time-result');
+        const rawVolumeResult = document.getElementById('oxygen-raw-volume-result');
+        
+        timeResult.textContent = '--';
+        safeVolumeResult.textContent = '--';
+        flowResult.textContent = '--';
+        rawTimeResult.textContent = '--';
+        rawVolumeResult.textContent = '--';
+        
+        // リークが空欄の場合は0として扱う
+        if (isNaN(leak)) leak = 0;
+        
+        // 必須入力項目のチェック
+        if (isNaN(pressure) || isNaN(minuteVolume) || isNaN(o2Conc)) return;
+        
+        // 酸素濃度が「0.4」のように小数で入力された場合の自動補正
+        if (o2Conc > 0 && o2Conc <= 1.0) {
+            o2Conc = o2Conc * 100;
+        }
+        
+        // 現実的でない数値やエラー防止
+        if (pressure < 0 || o2Conc < 21) return;
+        
+        // 1. ボンベ残量 (L) = 内容積 × 圧力 × 10
+        const totalVolume = volumeL * pressure * 10;
+        rawVolumeResult.textContent = totalVolume.toFixed(1);
+        
+        // 2. 安全残量 (L) = ボンベ残量 × 0.8
+        const safeVolume = totalVolume * 0.8;
+        safeVolumeResult.textContent = safeVolume.toFixed(1);
+        
+        // 3. 消費酸素流量 (L/min) = (リーク + 分時換気量) × ((酸素濃度% / 100) - 0.21) / 0.79
+        const consumedFlow = (leak + minuteVolume) * ((o2Conc / 100) - 0.21) / 0.79;
+        
+        if (consumedFlow <= 0) {
+            flowResult.textContent = "0.0";
+            timeResult.textContent = "十分 (流量ほぼなし)";
+            return;
+        }
+        
+        flowResult.textContent = consumedFlow.toFixed(1);
+        
+        // 4. 使用可能時間 (分) = 安全残量 / 消費酸素流量
+        const totalMinutes = safeVolume / consumedFlow;
+        
+        if (totalMinutes === Infinity || isNaN(totalMinutes) || totalMinutes < 0) return;
+        
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = Math.floor(totalMinutes % 60);
+        
+        if (hours > 0) {
+            timeResult.textContent = `${hours}時間 ${minutes}分`;
+        } else {
+            timeResult.textContent = `${minutes}分`;
+        }
+
+        // 5. 係数なしの使用可能時間の計算
+        const rawTotalMinutes = totalVolume / consumedFlow;
+        if (rawTotalMinutes !== Infinity && !isNaN(rawTotalMinutes) && rawTotalMinutes >= 0) {
+            const rHours = Math.floor(rawTotalMinutes / 60);
+            const rMinutes = Math.floor(rawTotalMinutes % 60);
+            if (rHours > 0) {
+                rawTimeResult.textContent = `${rHours}時間 ${rMinutes}分`;
+            } else {
+                rawTimeResult.textContent = `${rMinutes}分`;
+            }
+        }
+    }
+
+    // 初期ロード時にデフォルト値で計算を実行
+    window.onload = function() {
+        calculateTidal();
+        calculateOxygen();
+    };
+
+    // Service Worker の登録 (PWA用)
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(registration => {
+                    console.log('ServiceWorker registration successful');
+                })
+                .catch(err => {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+        });
+    }
+</script>
+
+</body>
+</html>
